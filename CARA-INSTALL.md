@@ -45,6 +45,13 @@ Setelah itu aktifkan Pages seperti langkah 3.
 
 Kalau nanti ada perubahan (jadwal, menu, dan sebagainya), unggah `index.html` yang baru ke repositori, lalu ubah `sistem-fokus-v1` di `sw.js` menjadi `v2`. HP akan mengambil versi baru saat membuka aplikasi sambil tersambung internet. Data Anda tidak terhapus.
 
+## Memperbarui ke versi 2
+
+1. Buka repositori di GitHub, klik **Add file → Upload files**.
+2. Seret `index.html` dan `sw.js` versi baru, lalu klik **Commit changes**. File lama otomatis tertimpa.
+3. Tunggu 1–3 menit, lalu buka aplikasi di HP sambil tersambung internet. Aplikasi akan memuat ulang sendiri ke versi baru. Teks di bagian bawah halaman berubah menjadi "Versi 2".
+4. Data lama Anda (checklist, log harian, Parkir) tetap ada.
+
 ## Opsional: jadikan APK
 
 Setelah aplikasinya online di GitHub Pages, masukkan alamatnya di pwabuilder.com dan pilih paket **Android**. Hasilnya file APK yang bisa di-install seperti aplikasi biasa. Langkah ini tidak wajib, karena hasil install dari Chrome sudah berfungsi offline.
