@@ -67,7 +67,7 @@ h2{font-size:20px;margin:30px 0 10px;line-height:1.2}h2:first-child{margin-top:4
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .btn{border:1px solid var(--line);background:var(--bg);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;font-weight:600}
 .btn.pri{background:var(--dom);color:var(--domink);border-color:var(--dom)}
-input[type=number],input[type=text],textarea{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:16px;width:100%}
+input[type=number],input[type=text],input[type=time],textarea{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:16px;width:100%}
 input[type=number]{width:90px;text-align:right}
 textarea{min-height:76px;resize:vertical}
 label.f{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
@@ -112,14 +112,14 @@ h3{font-size:16px;margin:18px 0 6px}
 </head>
 <body>
 <header class="band"><div class="wrap">
-  <div class="top"><span>Sistem Fokus · Python, AI &amp; Investasi</span>
+  <div class="top"><span id="appTitle">Sistem Fokus</span>
     <div class="daynav"><button id="prev" aria-label="Hari sebelumnya">‹</button><button id="todayBtn" aria-label="Kembali ke hari ini">Hari ini</button><button id="next" aria-label="Hari berikutnya">›</button></div></div>
   <h1 id="date">Memuat…</h1>
   <p class="theme" id="theme"></p>
   <div class="now"><div id="nowTxt"></div><div class="ring" id="ring" style="--p:0"><span id="ringTxt">0</span></div></div>
 </div></header>
 <nav class="tabs"><div class="wrap" id="tabs">
-  <button data-v="hari-ini">Hari ini</button><button data-v="log">Log</button><button data-v="minggu">Minggu ini</button><button data-v="menu">Menu</button><button data-v="tinjauan">Tinjauan</button>
+  <button data-v="hari-ini">Hari ini</button><button data-v="log">Log</button><button data-v="minggu">Minggu ini</button><button data-v="menu">Menu</button><button data-v="tinjauan">Tinjauan</button><button data-v="pengaturan">Pengaturan</button>
 </div></nav>
 <main><div class="wrap" id="view"></div><div class="wrap status" id="status">Tersimpan di HP ini.</div></main>
 
@@ -154,7 +154,7 @@ const JENIS=['Jalan cepat','Jogging / lari','Kekuatan (beban tubuh)','Bersepeda'
 const JENIS_DEF={1:'Jalan cepat',2:'Kekuatan (beban tubuh)',3:'Jogging / lari',4:'Kekuatan (beban tubuh)',5:'Peregangan',6:'Jogging / lari',0:'Jalan santai'};
 const INTENS=['Ringan','Sedang','Berat'];
 const SESI=['Fokus 1','Fokus 2','Sesi proyek','Tinjauan mingguan','Sesi tambahan'];
-const KAT=['Python','AI','Investasi','Proyek'];
+
 const HASIL=['Selesai','Sebagian','Belum'];
 
 /* ---------- menu: rotasi 4 minggu ---------- */
@@ -170,28 +170,64 @@ const MENUS=[
 const REF=new Date(2026,10,30);
 const menuOf=d=>{const w=Math.round((monday(d)-REF)/(7*864e5));return MENUS[((w%4)+4)%4]};
 const mealOf=d=>menuOf(d).d[d.getDay()];
-const FASE=[['2026-12-01','2026-12-13','Fase 0 · Reset','Parkir proyek lain, tulis tesis setiap saham'],['2026-12-14','2027-01-10','Fase 1 · Fondasi data','Impor laporan keuangan, hitung PER, PBV, ROE, DER'],['2027-01-11','2027-02-07','Fase 2 · Valuasi dan portofolio','Valuasi, halaman portofolio + tesis + jurnal'],['2027-02-08','2027-02-28','Fase 3 · AI','Ringkasan otomatis laporan dan berita emiten']];
+const FASE_DEF='2026-12-01 | 2026-12-13 | Fase 0 · Reset | Parkir proyek lain, tulis tesis setiap saham\n2026-12-14 | 2027-01-10 | Fase 1 · Fondasi data | Impor laporan keuangan, hitung PER, PBV, ROE, DER\n2027-01-11 | 2027-02-07 | Fase 2 · Valuasi dan portofolio | Valuasi, halaman portofolio + tesis + jurnal\n2027-02-08 | 2027-02-28 | Fase 3 · AI | Ringkasan otomatis laporan dan berita emiten';
 
+/* ---------- pengaturan ---------- */
+const DEF={nama:'',judul:'Python, AI & Investasi',ibadah:true,ayat:50,menu:true,bangun:'03:40',olahDur:40,kerjaNama:'Kantor',kerjaMulai:'07:00',kerjaSelesai:'19:00',fokusMulai:'20:00',f1:45,f2:35,sabProyek:'19:30',sabDur:180,
+  game:{on:true,dur:60,jum:'20:15',sab:'15:00',min:'15:00'},tema:THEME,olah:OLAH,kat:'Python, AI, Investasi, Proyek',fase:FASE_DEF};
+function cfg(){const g=get('cfg');return{...DEF,...g,game:{...DEF.game,...(g.game||{})},tema:{...DEF.tema,...(g.tema||{})},olah:{...DEF.olah,...(g.olah||{})}}}
+const TH=dw=>cfg().tema[dw],OL=dw=>cfg().olah[dw];
+const KATS=()=>{const k=String(cfg().kat).split(',').map(s=>s.trim()).filter(Boolean);return k.length?k:['Umum']};
+const isDate=s=>/^\d{4}-\d\d-\d\d$/.test(s);
+const FASES=()=>String(cfg().fase).split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(a=>a.length>=3&&isDate(a[0])&&isDate(a[1])).map(a=>[a[0],a[1],a[2],a[3]||'']);
+const fm=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
+const gameDur=()=>Math.min(60,Math.max(15,Number(cfg().game.dur)||60));
+function sleepOf(dw){
+  const c=cfg(),F=toMin(c.fokusMulai),wd=F+c.f1+(c.f2>0?10+c.f2:0)+15;
+  if(dw===5){let e=F+15;if(c.game.on)e=Math.max(toMin(c.game.jum),e)+gameDur();return e+15}
+  if(dw===6)return toMin(c.sabProyek)+c.sabDur+15;
+  return wd;
+}
+const sleepHrs=dw=>((toMin(cfg().bangun)-sleepOf(dw))%1440+1440)%1440/60;
 function sched(date){
-  const dw=date.getDay(),[th,f1,f2]=THEME[dw],[sa,si,ma]=mealOf(date);
-  const m=[['03:40','03:45','Bangun','Ikut azan Subuh, HP belum dibuka'],['03:45','04:10','Sholat Subuh','Berjamaah bila memungkinkan'],['04:10','04:35','Tadarus Al-Qur’an','Catat surah dan ayat di tab Hari ini']];
+  const c=cfg(),dw=date.getDay(),[th,f1d,f2d]=TH(dw),[sa,si,ma]=mealOf(date),mn=c.menu,g=c.game,gd=gameDur();
+  const t=toMin(c.bangun),B=[],add=(s,e,n,d)=>B.push([fm(s),fm(e),n,d||'']);
+  const sl=sleepOf(dw),hrs=sleepHrs(dw),slTxt='± '+String(Math.round(hrs*10)/10).replace('.',',')+' jam'+(hrs<6?' · kurang dari 6 jam, pertimbangkan tidur lebih awal':'');
+  add(t,t+5,'Bangun',c.ibadah?'Ikut azan Subuh, HP belum dibuka':'HP belum dibuka');
+  let x=t+5;
+  if(c.ibadah){add(x,x+25,'Sholat Subuh','Berjamaah bila memungkinkan');add(x+25,x+50,'Tadarus Al-Qur’an','Target ± '+c.ayat+' ayat');x+=55}
   if(dw>=1&&dw<=5){
-    m.push(['04:40','05:20','Olahraga',OLAH[dw]],['05:20','06:50','Mandi, masak cepat, bekal, sarapan','Sarapan: '+sa],['07:00','19:00','Kantor','Bekal: '+si+'. Aplikasi saham ditutup.'],['19:00','20:00','Pulang, Isya, makan malam, keluarga','Malam: '+ma+'. Selesai makan 19.45.']);
-    if(dw===5)m.push(['20:00','20:15','Cek portofolio','Maksimal 15 menit, buka tesis bila harga bergejolak'],['20:15','21:15','Main game','Maksimal 1 jam: pasang alarm, berhenti saat berbunyi'],['21:15','21:30','Siap tidur','Wudhu, HP jauh dari kasur'],['21:30','03:40','Tidur','Bayar utang tidur minggu ini']);
-    else m.push(['20:00','20:45','Fokus 1 · '+th,f1],['20:45','20:55','Jeda','Berdiri, minum, jauh dari layar'],['20:55','21:30','Fokus 2 · '+th,f2],['21:30','21:35','Log harian','Selesai hari ini + langkah pertama besok'],['21:35','21:45','Siap tidur','Matikan laptop, wudhu, HP jauh dari kasur'],['21:45','03:40','Tidur','± 6 jam']);
+    const ws=toMin(c.kerjaMulai),we=toMin(c.kerjaSelesai),F=toMin(c.fokusMulai);
+    add(x,x+c.olahDur,'Olahraga',OL(dw));
+    if(ws-10>x+c.olahDur)add(x+c.olahDur,ws-10,'Mandi, sarapan, bersiap',mn?'Sarapan: '+sa:'');
+    add(ws,we,c.kerjaNama,mn?'Bekal: '+si:'');
+    if(F>we)add(we,F,'Pulang, makan malam, keluarga',mn?'Malam: '+ma:'');
+    if(dw===5){add(F,F+15,th,f1d);let e=F+15;if(g.on){const gs=Math.max(toMin(g.jum),e);add(gs,gs+gd,'Main game','Maksimal '+gd+' menit: pasang alarm, berhenti saat berbunyi');e=gs+gd}add(e,e+15,'Siap tidur','HP jauh dari kasur')}
+    else{add(F,F+c.f1,'Fokus 1 · '+th,f1d);let e=F+c.f1;if(c.f2>0){add(e,e+10,'Jeda','Berdiri, minum, jauh dari layar');add(e+10,e+10+c.f2,'Fokus 2 · '+th,f2d);e+=10+c.f2}add(e,e+5,'Log harian','Selesai hari ini + langkah pertama besok');add(e+5,e+15,'Siap tidur','Matikan laptop, HP jauh dari kasur')}
   }else if(dw===6){
-    m.push(['04:40','05:40','Olahraga panjang',OLAH[6]],['05:40','12:00','Keluarga dan urusan rumah','Sarapan: '+sa],['12:30','13:00','Tidur siang','20–30 menit'],['13:00','15:00','Bebas','Makan siang: '+si],['15:00','16:00','Main game','Maksimal 1 jam: pasang alarm, berhenti saat berbunyi'],['16:00','19:00','Keluarga dan istirahat',''],['19:30','22:30','Proyek 3 jam',f1+', jeda 10 menit tiap 50 menit'],['22:30','22:45','Log harian','Selesai + langkah pertama'],['22:45','03:40','Tidur','Besok boleh tidur sebentar setelah olahraga']);
+    const y=x+c.olahDur+20,ps=toMin(c.sabProyek);
+    add(x,y,'Olahraga panjang',OL(6));add(y,720,'Keluarga dan urusan rumah',mn?'Sarapan: '+sa:'');add(750,780,'Tidur siang','20–30 menit');
+    if(g.on){const gs=toMin(g.sab);add(gs,gs+gd,'Main game','Maksimal '+gd+' menit: pasang alarm, berhenti saat berbunyi')}
+    add(ps,ps+c.sabDur,th,f1d+', jeda 10 menit tiap 50 menit');add(ps+c.sabDur,ps+c.sabDur+15,'Log harian','Selesai + langkah pertama');
   }else{
-    m.push(['04:40','05:20','Olahraga ringan',OLAH[0]],['05:30','07:00','Istirahat','Boleh tidur sebentar'],['08:00','10:00','Belanja bahan','Daftar di tab Menu (persiapan minggu depan)'],['13:00','15:00','Masak persiapan','Lauk untuk Senin–Rabu'],['15:00','16:00','Main game','Hadiah setelah masak selesai, maksimal 1 jam'],['19:30','20:00','Tinjauan mingguan','Tab Tinjauan'],['20:00','21:00','Riset 1 emiten','Perbarui watchlist'],['21:00','21:30','Rencana minggu depan','3 tugas utama, maks. 2 jam per tugas'],['21:45','03:40','Tidur','']);
+    add(x,x+c.olahDur,'Olahraga ringan',OL(0));
+    if(mn){add(480,600,'Belanja bahan','Daftar di tab Menu (persiapan minggu depan)');add(780,900,'Masak persiapan','Lauk untuk Senin–Rabu')}
+    if(g.on){const gs=toMin(g.min);add(gs,gs+gd,'Main game','Maksimal '+gd+' menit: pasang alarm, berhenti saat berbunyi')}
+    add(1170,1200,'Tinjauan mingguan','Tab Tinjauan');add(1200,1260,th,f1d);add(1260,1290,'Rencana minggu depan','3 tugas utama, maks. 2 jam per tugas');
   }
-  return m;
+  add(sl,t,'Tidur',slTxt);
+  const key=b=>(toMin(b[0])-t+1440)%1440;
+  return B.sort((a,b)=>key(a)-key(b));
 }
 function habits(dw){
-  const h=[['subuh','Sholat Subuh','tepat waktu'],['tadarus','Tadarus','tercentang otomatis saat bacaan dicatat'],['olahraga','Olahraga','tercentang otomatis saat log disimpan']];
-  if(dw>=1&&dw<=4)h.push(['f1','Fokus 1',THEME[dw][0]],['f2','Fokus 2',THEME[dw][0]]);
-  else h.push(['f1',dw===5?'Cek portofolio':dw===6?'Proyek 3 jam':'Tinjauan + rencana','']);
-  if(dw===5||dw===6||dw===0)h.push(['game','Game maks. 1 jam','centang bila berhenti tepat waktu']);
-  h.push(['makan','Makan sesuai menu','tanpa gorengan & minuman manis'],['log','Log harian ditulis',''],['tidur','Tidur tepat waktu',dw===5?'21.30':dw===6?'22.45':'21.45']);
+  const c=cfg(),h=[];
+  if(c.ibadah)h.push(['subuh','Sholat Subuh','tepat waktu'],['tadarus','Tadarus','tercentang otomatis saat bacaan dicatat']);
+  h.push(['olahraga','Olahraga','tercentang otomatis saat log disimpan']);
+  if(dw>=1&&dw<=4){h.push(['f1','Fokus 1',TH(dw)[0]]);if(c.f2>0)h.push(['f2','Fokus 2',TH(dw)[0]])}
+  else h.push(['f1',TH(dw)[0],'']);
+  if(c.game.on&&(dw===5||dw===6||dw===0))h.push(['game','Game maks. '+gameDur()+' menit','centang bila berhenti tepat waktu']);
+  if(c.menu)h.push(['makan','Makan sesuai menu','tanpa gorengan & minuman manis']);
+  h.push(['log','Log harian ditulis',''],['tidur','Tidur tepat waktu',fm(sleepOf(dw)).replace(':','.')]);
   return h;
 }
 
@@ -215,8 +251,8 @@ function lastRead(){
 function header(){
   const dw=cur.getDay(),isToday=ymd(cur)===ymd(new Date());
   document.getElementById('date').textContent=HARI[dw]+', '+cur.getDate()+' '+BLN[cur.getMonth()]+' '+cur.getFullYear();
-  const f=FASE.find(x=>ymd(cur)>=x[0]&&ymd(cur)<=x[1]);
-  document.getElementById('theme').textContent='Tema: '+THEME[dw][0]+(f?' · '+f[2]:'');
+  const f=FASES().find(x=>ymd(cur)>=x[0]&&ymd(cur)<=x[1]);
+  document.getElementById('theme').textContent='Tema: '+TH(dw)[0]+(f?' · '+f[2]:'');
   const s=sched(cur),nm=new Date(),n=nm.getHours()*60+nm.getMinutes();
   let html;
   if(isToday){
@@ -224,7 +260,7 @@ function header(){
     if(i<0){i=s.findIndex(b=>toMin(b[0])>n);const b=s[i<0?0:i];html='<small>Jeda bebas</small><b>Berikutnya: '+H(b[2])+'</b><div class="when">'+H(b[0].replace(':','.'))+'</div>'}
     else{const b=s[i],e=toMin(b[1]);const left=(e-n+1440)%1440,nx=s[(i+1)%s.length];
       html='<small>Sekarang</small><b>'+H(b[2])+'</b><div class="when">'+H(b[0].replace(':','.'))+'–'+H(b[1].replace(':','.'))+' · sisa '+(left>=60?Math.floor(left/60)+' j '+left%60+' m':left+' menit')+'</div><div class="nx">Berikutnya: '+H(nx[2])+' ('+H(nx[0].replace(':','.'))+')</div>'}
-  }else html='<small>'+(cur<new Date()?'Mengisi hari yang sudah lewat':'Melihat hari mendatang')+'</small><b>'+H(THEME[dw][0])+'</b><div class="when">Ketuk “Hari ini” untuk kembali</div>';
+  }else html='<small>'+(cur<new Date()?'Mengisi hari yang sudah lewat':'Melihat hari mendatang')+'</small><b>'+H(TH(dw)[0])+'</b><div class="when">Ketuk “Hari ini” untuk kembali</div>';
   document.getElementById('nowTxt').innerHTML=html;
   const h=habits(dw),c=get(dayId(cur)).c||{},done=h.filter(x=>c[x[0]]).length;
   document.getElementById('ring').style.setProperty('--p',Math.round(done/h.length*100));
@@ -243,7 +279,7 @@ function olForm(dw){
 function fkForm(dw,d){
   const used=(d.fk||[]).map(x=>x.s);const def=dw>=1&&dw<=4?(used.includes('Fokus 1')?'Fokus 2':'Fokus 1'):dw===6?'Sesi proyek':dw===0?'Tinjauan mingguan':'Sesi tambahan';
   const y=get(dayId(addDays(cur,-1))).next||'';
-  return '<form data-form="fk" class="frm"><label>Sesi<select name="s">'+opts(SESI,def)+'</select></label><label>Kategori<select name="k">'+opts(KAT,THEME[dw][3])+'</select></label><label>Durasi (menit)<input type="number" name="m" min="5" max="300" value="'+(def==='Fokus 2'?35:def==='Sesi proyek'?170:45)+'"></label><label>Hasil<select name="h">'+opts(HASIL,'Selesai')+'</select></label><label class="wide">Tugas / topik<input type="text" name="t" maxlength="160" value="'+H(y.split('\n')[0].slice(0,160))+'" placeholder="Mis. endpoint rasio PER untuk 1 emiten"></label><label class="wide">Catatan<input type="text" name="n" maxlength="200" placeholder="Hambatan, hal baru yang dipelajari"></label><div class="wide"><button class="btn pri" type="submit">Simpan sesi fokus</button></div></form>';
+  return '<form data-form="fk" class="frm"><label>Sesi<select name="s">'+opts(SESI,def)+'</select></label><label>Kategori<select name="k">'+opts(KATS(),TH(dw)[3])+'</select></label><label>Durasi (menit)<input type="number" name="m" min="5" max="300" value="'+(def==='Fokus 2'?35:def==='Sesi proyek'?170:45)+'"></label><label>Hasil<select name="h">'+opts(HASIL,'Selesai')+'</select></label><label class="wide">Tugas / topik<input type="text" name="t" maxlength="160" value="'+H(y.split('\n')[0].slice(0,160))+'" placeholder="Mis. endpoint rasio PER untuk 1 emiten"></label><label class="wide">Catatan<input type="text" name="n" maxlength="200" placeholder="Hambatan, hal baru yang dipelajari"></label><div class="wide"><button class="btn pri" type="submit">Simpan sesi fokus</button></div></form>';
 }
 const del=(k,i)=>'<button class="btn x" data-act="del" data-k="'+k+'" data-i="'+i+'" aria-label="Hapus">Hapus</button>';
 
@@ -256,20 +292,21 @@ function vToday(){
   if(y.next)o+='<div class="card task"><b>Tugas fokus hari ini</b> (ditulis kemarin)<div>'+H(y.next)+'</div></div>';
   if(isToday&&first&&first<=dayId(addDays(cur,-1))&&yd<Math.ceil(yh.length/2)&&n>toMin('12:00'))o+='<div class="warn"><b>Kemarin terlewat.</b> Jangan bolos dua kali: versi minimum 25 menit sudah dihitung berhasil.</div>';
   o+='<h2>Checklist</h2><div class="chks">'+habits(dw).map(h=>'<label class="chk'+(c[h[0]]?' on':'')+'"><input type="checkbox" data-c="'+h[0]+'"'+(c[h[0]]?' checked':'')+'><span>'+H(h[1])+(h[2]?'<small>'+H(h[2])+'</small>':'')+'</span></label>').join('')+'</div>';
+  if(!docs.cfg&&!dayKeys().length)o+='<div class="card task"><b>Baru pertama kali?</b> Sesuaikan jam bangun, jam kerja, tema, dan fitur di tab Pengaturan.</div>';
   // tadarus
   const tr=d.tr||[],lr=lastRead(),ay=tr.reduce((a,x)=>a+x.n,0);
-  o+='<h2>Tadarus</h2><div class="card">';
+  if(cfg().ibadah){o+='<h2>Tadarus</h2><div class="card">';
   o+=lr?'<div class="sub" style="margin:0">Posisi terakhir</div><div class="pos">'+H(SURAH[lr.s2-1].n)+' ayat '+lr.a2+'</div><div class="sub" style="margin:4px 0 0">Surah ke-'+lr.s2+' · Juz '+juzOf(lr.s2,lr.a2)+' · '+(gIdx(lr.s2,lr.a2)/TOTAL*100).toFixed(1).replace('.',',')+'% menuju khatam</div>':'<div class="sub" style="margin:0">Belum ada bacaan tercatat. Pilih surah dan ayat tempat Anda mulai.</div>';
-  if(tr.length)o+='<ul class="ent">'+tr.map((x,i)=>'<li><span>'+H(SURAH[x.s1-1].n)+' '+x.a1+' – '+H(SURAH[x.s2-1].n)+' '+x.a2+'<small>'+x.n+' ayat · ± '+Math.max(1,Math.round(x.n/10.3))+' halaman</small></span>'+del('tr',i)+'</li>').join('')+'</ul><div class="sub" style="margin:8px 0 0">Hari ini: '+ay+' ayat (± '+Math.round(ay/10.3)+' halaman; target ± 5 halaman)</div>';
-  o+=trForm()+'</div>';
+  if(tr.length)o+='<ul class="ent">'+tr.map((x,i)=>'<li><span>'+H(SURAH[x.s1-1].n)+' '+x.a1+' – '+H(SURAH[x.s2-1].n)+' '+x.a2+'<small>'+x.n+' ayat · ± '+Math.max(1,Math.round(x.n/10.3))+' halaman</small></span>'+del('tr',i)+'</li>').join('')+'</ul><div class="sub" style="margin:8px 0 0">Hari ini: '+ay+' ayat (± '+Math.round(ay/10.3)+' halaman; target ± '+cfg().ayat+' ayat)</div>';
+  o+=trForm()+'</div>';}
   // olahraga
   const ol=d.ol||[];
-  o+='<h2>Log olahraga</h2><p class="sub">Rencana hari ini: '+H(OLAH[dw])+'</p><div class="card">';
+  o+='<h2>Log olahraga</h2><p class="sub">Rencana hari ini: '+H(OL(dw))+'</p><div class="card">';
   if(ol.length)o+='<ul class="ent">'+ol.map((x,i)=>'<li><span>'+H(x.j)+' · '+x.m+' menit · '+H(x.i)+(x.n?'<small>'+H(x.n)+'</small>':'')+'</span>'+del('ol',i)+'</li>').join('')+'</ul>';
   o+=olForm(dw)+'</div>';
   // fokus
   const fk=d.fk||[];
-  o+='<h2>Log fokus</h2><p class="sub">Catat setiap sesi setelah selesai. Tema hari ini: '+H(THEME[dw][0])+'.</p><div class="card">';
+  o+='<h2>Log fokus</h2><p class="sub">Catat setiap sesi setelah selesai. Tema hari ini: '+H(TH(dw)[0])+'.</p><div class="card">';
   if(fk.length)o+='<ul class="ent">'+fk.map((x,i)=>'<li><span>'+H(x.s)+' · '+H(x.k)+' · '+x.m+' menit · '+H(x.h)+'<small>'+H(x.t||'(tanpa judul)')+(x.n?' — '+H(x.n):'')+'</small></span>'+del('fk',i)+'</li>').join('')+'</ul>';
   o+=fkForm(dw,d)+'</div>';
   o+='<h2>Jadwal '+H(HARI[dw])+'</h2><ol class="sched">'+s.map(b=>{const a=toMin(b[0]),e=toMin(b[1]);const on=isToday&&(e>a?n>=a&&n<e:(n>=a||n<e)),past=isToday&&!on&&e>a&&n>=e;
@@ -291,12 +328,12 @@ function vLog(){
   const sel=fk.filter(x=>x.h==='Selesai').length;
   o+='<h2>Fokus</h2><div class="stats"><div><b>'+(fkMin/60).toFixed(1).replace('.',',')+'</b><small>jam</small></div><div><b>'+fk.length+'</b><small>sesi</small></div><div><b>'+(fk.length?Math.round(sel/fk.length*100):0)+'%</b><small>tugas selesai</small></div></div>';
   const byK={};fk.forEach(x=>byK[x.k]=(byK[x.k]||0)+x.m);
-  o+='<h3>Menit per kategori</h3>'+bars(KAT.map(k=>[k,byK[k]||0]),'mnt');
+  o+='<h3>Menit per kategori</h3>'+bars(KATS().map(k=>[k,byK[k]||0]),'mnt');
   o+='<h3>4 minggu terakhir</h3>'+bars(weeks.map(w=>[w[0].getDate()+' '+BLN[w[0].getMonth()],w[2]]),'mnt');
   o+=fk.length?'<table class="stack"><thead><tr><th>Tanggal</th><th>Sesi</th><th>Kategori</th><th>Tugas</th><th>Menit</th><th>Hasil</th></tr></thead><tbody>'+fk.map(x=>'<tr><td>'+short(x.d)+'</td><td>'+H(x.s)+'</td><td>'+H(x.k)+'</td><td>'+H(x.t)+(x.n?'<br><small>'+H(x.n)+'</small>':'')+'</td><td>'+x.m+'</td><td>'+H(x.h)+'</td></tr>').join('')+'</tbody></table>':'<p class="sub">Belum ada sesi fokus minggu ini.</p>';
   // riwayat tadarus
   const tr=ent('tr'),ay=tr.reduce((a,x)=>a+x.n,0);
-  o+='<h2>Tadarus</h2><p class="sub">'+ay+' ayat minggu ini (± '+Math.round(ay/10.3)+' halaman).</p>'+(tr.length?'<table class="stack"><thead><tr><th>Tanggal</th><th>Dari</th><th>Sampai</th><th>Ayat</th></tr></thead><tbody>'+tr.map(x=>'<tr><td>'+short(x.d)+'</td><td>'+H(SURAH[x.s1-1].n)+' '+x.a1+'</td><td>'+H(SURAH[x.s2-1].n)+' '+x.a2+'</td><td>'+x.n+'</td></tr>').join('')+'</tbody></table>':'');
+  if(cfg().ibadah)o+='<h2>Tadarus</h2><p class="sub">'+ay+' ayat minggu ini (± '+Math.round(ay/10.3)+' halaman).</p>'+(tr.length?'<table class="stack"><thead><tr><th>Tanggal</th><th>Dari</th><th>Sampai</th><th>Ayat</th></tr></thead><tbody>'+tr.map(x=>'<tr><td>'+short(x.d)+'</td><td>'+H(SURAH[x.s1-1].n)+' '+x.a1+'</td><td>'+H(SURAH[x.s2-1].n)+' '+x.a2+'</td><td>'+x.n+'</td></tr>').join('')+'</tbody></table>':'');
   return o;
 }
 function vWeek(){
@@ -305,11 +342,11 @@ function vWeek(){
   let streak=0,d=new Date();const ok=x=>{const h=habits(x.getDay()),c=get(dayId(x)).c||{};return h.filter(y=>c[y[0]]).length>=Math.ceil(h.length/2)};
   if(!ok(d))d=addDays(d,-1);while(ok(d)&&streak<999){streak++;d=addDays(d,-1)}
   let o='<h2>Minggu '+m.getDate()+' '+BLN[m.getMonth()]+' – '+addDays(m,6).getDate()+' '+BLN[addDays(m,6).getMonth()]+'</h2><div class="stats"><div><b>'+(tot?Math.round(got/tot*100):0)+'%</b><small>kebiasaan tercapai</small></div><div><b>'+streak+'</b><small>hari beruntun (≥ separuh)</small></div><div><b>'+ay+'</b><small>ayat tadarus</small></div></div>';
-  o+='<div class="scroll"><table style="margin-top:14px"><thead><tr><th></th>'+days.map(x=>'<th class="c">'+HARI[x.getDay()].slice(0,3)+'</th>').join('')+'</tr></thead><tbody>'+keys.map(k=>'<tr><td>'+k[1]+'</td>'+days.map(x=>{const has=habits(x.getDay()).some(h=>h[0]===k[0]);return '<td class="c">'+(has?'<span class="dot'+((get(dayId(x)).c||{})[k[0]]?' on':'')+'"></span>':'–')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div>';
+  o+='<div class="scroll"><table style="margin-top:14px"><thead><tr><th></th>'+days.map(x=>'<th class="c">'+HARI[x.getDay()].slice(0,3)+'</th>').join('')+'</tr></thead><tbody>'+keys.filter(k=>days.some(x=>habits(x.getDay()).some(h=>h[0]===k[0]))).map(k=>'<tr><td>'+k[1]+'</td>'+days.map(x=>{const has=habits(x.getDay()).some(h=>h[0]===k[0]);return '<td class="c">'+(has?'<span class="dot'+((get(dayId(x)).c||{})[k[0]]?' on':'')+'"></span>':'–')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div>';
   const lr=lastRead();
-  o+='<h2>Khatam Al-Qur’an</h2><div class="card">'+(lr?'<b>'+H(SURAH[lr.s2-1].n)+' ayat '+lr.a2+'</b> · Juz '+juzOf(lr.s2,lr.a2)+'<div class="bar" style="margin-top:10px"><i style="width:'+(gIdx(lr.s2,lr.a2)/TOTAL*100).toFixed(2)+'%"></i></div><div class="sub" style="margin:8px 0 0">'+gIdx(lr.s2,lr.a2)+' dari '+TOTAL+' ayat. Sisa '+(TOTAL-gIdx(lr.s2,lr.a2))+' ayat; dengan ± 50 ayat per hari, sekitar '+Math.ceil((TOTAL-gIdx(lr.s2,lr.a2))/50)+' hari lagi.</div>':'Catat bacaan pertama di tab Hari ini.')+'</div>';
-  o+='<h2>Tema dan olahraga</h2><table class="stack"><thead><tr><th>Hari</th><th>Malam</th><th>Olahraga pagi</th></tr></thead><tbody>'+[1,2,3,4,5,6,0].map(i=>'<tr'+(i===cur.getDay()?' class="today"':'')+'><td>'+HARI[i]+'</td><td>'+H(THEME[i][0])+'</td><td>'+H(OLAH[i])+'</td></tr>').join('')+'</tbody></table>';
-  o+='<h2>Peta jalan</h2><table class="stack"><thead><tr><th>Fase</th><th>Target</th></tr></thead><tbody>'+FASE.map(x=>'<tr'+(ymd(cur)>=x[0]&&ymd(cur)<=x[1]?' class="today"':'')+'><td>'+H(x[2])+'</td><td>'+H(x[3])+'</td></tr>').join('')+'</tbody></table>';
+  if(cfg().ibadah)o+='<h2>Khatam Al-Qur’an</h2><div class="card">'+(lr?'<b>'+H(SURAH[lr.s2-1].n)+' ayat '+lr.a2+'</b> · Juz '+juzOf(lr.s2,lr.a2)+'<div class="bar" style="margin-top:10px"><i style="width:'+(gIdx(lr.s2,lr.a2)/TOTAL*100).toFixed(2)+'%"></i></div><div class="sub" style="margin:8px 0 0">'+gIdx(lr.s2,lr.a2)+' dari '+TOTAL+' ayat. Sisa '+(TOTAL-gIdx(lr.s2,lr.a2))+' ayat; dengan ± '+cfg().ayat+' ayat per hari, sekitar '+Math.ceil((TOTAL-gIdx(lr.s2,lr.a2))/cfg().ayat)+' hari lagi.</div>':'Catat bacaan pertama di tab Hari ini.')+'</div>';
+  o+='<h2>Tema dan olahraga</h2><table class="stack"><thead><tr><th>Hari</th><th>Malam</th><th>Olahraga pagi</th></tr></thead><tbody>'+[1,2,3,4,5,6,0].map(i=>'<tr'+(i===cur.getDay()?' class="today"':'')+'><td>'+HARI[i]+'</td><td>'+H(TH(i)[0])+'</td><td>'+H(OL(i))+'</td></tr>').join('')+'</tbody></table>';
+  o+='<h2>Peta jalan</h2><table class="stack"><thead><tr><th>Fase</th><th>Target</th></tr></thead><tbody>'+FASES().map(x=>'<tr'+(ymd(cur)>=x[0]&&ymd(cur)<=x[1]?' class="today"':'')+'><td>'+H(x[2])+'</td><td>'+H(x[3])+'</td></tr>').join('')+'</tbody></table>';
   return o;
 }
 function menuTable(start,hl){const mn=menuOf(start);return '<table class="stack"><thead><tr><th>Hari</th><th>Sarapan</th><th>Siang</th><th>Malam</th></tr></thead><tbody>'+[1,2,3,4,5,6,0].map(i=>'<tr'+(hl&&i===cur.getDay()?' class="today"':'')+'><td>'+HARI[i]+'</td><td>'+H(mn.d[i][0])+'</td><td>'+H(mn.d[i][1])+'</td><td>'+H(mn.d[i][2])+'</td></tr>').join('')+'</tbody></table>'}
@@ -332,10 +369,40 @@ function vReview(){
   o+='<h2>Cadangan data</h2><p class="sub">Data hanya tersimpan di HP ini. Unduh cadangan seminggu sekali dan simpan di Google Drive atau laptop.'+(lb?' Cadangan terakhir: '+H(lb)+'.':' Belum pernah membuat cadangan.')+'</p><div class="row"><button class="btn pri" data-act="backup">Unduh cadangan</button><label class="btn" style="display:inline-flex;align-items:center">Pulihkan dari file<input type="file" id="restore" accept=".json,application/json" hidden></label></div>';
   return o;
 }
+function vSettings(){
+  const c=cfg(),g=c.game,inp=(p,v,type,extra)=>'<input type="'+(type||'text')+'" data-cfg="'+p+'" value="'+H(v)+'"'+(extra||'')+'>';
+  const chk=(p,v,l,s)=>'<label class="chk'+(v?' on':'')+'"><input type="checkbox" data-cfg="'+p+'"'+(v?' checked':'')+'><span>'+H(l)+(s?'<small>'+H(s)+'</small>':'')+'</span></label>';
+  const lab=(l,html,wide)=>'<label'+(wide?' class="wide"':'')+'>'+H(l)+html+'</label>';
+  const wdH=sleepHrs(1),wdS=fm(sleepOf(1)).replace(':','.');
+  let o='<h2>Pengaturan</h2><p class="sub">Semua perubahan langsung tersimpan di HP ini. Data harian (checklist, log, tadarus) tidak terpengaruh.</p>';
+  o+='<h3>Profil</h3><div class="frm">'+lab('Nama (tampil di bagian atas)',inp('nama',c.nama,'text',' maxlength="40" placeholder="Opsional"'))+lab('Tujuan utama',inp('judul',c.judul,'text',' maxlength="60"'))+'</div>';
+  o+='<h3>Fitur</h3><div class="chks">'+chk('ibadah',c.ibadah,'Sholat Subuh dan tadarus','jadwal, checklist, dan catatan surah/ayat')+chk('menu',c.menu,'Menu makan dan masak','tab Menu, checklist makan, belanja Minggu')+chk('game.on',g.on,'Waktu main game','Jumat, Sabtu, dan Minggu')+'</div>';
+  if(c.ibadah)o+='<div class="frm">'+lab('Target tadarus (ayat per hari)',inp('ayat',c.ayat,'number',' min="5" max="700"'))+'</div>';
+  o+='<h3>Jam harian</h3><div class="frm">'+lab('Bangun',inp('bangun',c.bangun,'time'))+lab('Durasi olahraga (menit)',inp('olahDur',c.olahDur,'number',' min="10" max="120"'))+lab('Nama kegiatan siang',inp('kerjaNama',c.kerjaNama,'text',' maxlength="30" placeholder="Kantor / Kuliah / Usaha"'))+lab('Mulai',inp('kerjaMulai',c.kerjaMulai,'time'))+lab('Selesai',inp('kerjaSelesai',c.kerjaSelesai,'time'))+lab('Blok fokus malam mulai',inp('fokusMulai',c.fokusMulai,'time'))+lab('Fokus 1 (menit)',inp('f1',c.f1,'number',' min="15" max="180"'))+lab('Fokus 2 (menit, 0 = tanpa)',inp('f2',c.f2,'number',' min="0" max="180"'))+'</div>';
+  o+='<div class="'+(wdH<6?'warn':'card')+'">Dengan pengaturan ini, tidur hari kerja pukul <b>'+wdS+'</b> dan lama tidur <b>± '+String(Math.round(wdH*10)/10).replace('.',',')+' jam</b>.'+(wdH<6?' Ini kurang dari 6 jam: majukan blok fokus, kurangi durasinya, atau mundurkan jam bangun.':'')+'</div>';
+  o+='<h3>Akhir pekan dan game</h3><div class="frm">'+lab('Sesi panjang Sabtu mulai',inp('sabProyek',c.sabProyek,'time'))+lab('Durasi sesi Sabtu (menit)',inp('sabDur',c.sabDur,'number',' min="30" max="360"'));
+  if(g.on)o+=lab('Durasi game (maks. 60 menit)',inp('game.dur',g.dur,'number',' min="15" max="60"'))+lab('Game Jumat mulai',inp('game.jum',g.jum,'time'))+lab('Game Sabtu mulai',inp('game.sab',g.sab,'time'))+lab('Game Minggu mulai',inp('game.min',g.min,'time'));
+  o+='</div>';
+  o+='<h3>Tema per hari</h3><p class="sub">Nama tema, kategori untuk log fokus, dan isi tiap sesi.</p>'+[1,2,3,4,5,6,0].map(i=>{const t=c.tema[i],wk=i>=1&&i<=4;return '<div class="card"><b>'+HARI[i]+'</b><div class="frm">'+lab('Tema',inp('tema.'+i+'.0',t[0],'text',' maxlength="40"'))+lab('Kategori','<select data-cfg="tema.'+i+'.3">'+opts(KATS(),t[3])+'</select>')+lab(wk?'Isi Fokus 1':i===6?'Isi sesi Sabtu':i===5?'Isi sesi Jumat':'Isi sesi Minggu malam',inp('tema.'+i+'.1',t[1],'text',' maxlength="80"'),true)+(wk&&c.f2>0?lab('Isi Fokus 2',inp('tema.'+i+'.2',t[2],'text',' maxlength="80"'),true):'')+'</div></div>'}).join('');
+  o+='<h3>Rencana olahraga</h3><div class="frm">'+[1,2,3,4,5,6,0].map(i=>lab(HARI[i],inp('olah.'+i,c.olah[i],'text',' maxlength="90"'),true)).join('')+'</div>';
+  o+='<h3>Kategori fokus</h3><div class="frm">'+lab('Pisahkan dengan koma',inp('kat',c.kat,'text',' maxlength="120"'),true)+'</div>';
+  o+='<h3>Peta jalan</h3><p class="sub">Satu fase per baris: <code>mulai | selesai | nama fase | target</code>, tanggal ditulis TTTT-BB-HH. Kosongkan bila tidak dipakai.</p><textarea data-cfg="fase" rows="6" style="min-height:140px">'+H(c.fase)+'</textarea>';
+  o+='<h3>Bagikan ke orang lain</h3><p class="sub">Orang lain cukup membuka alamat aplikasi yang sama lalu install. Data setiap orang tersimpan di HP masing-masing. Untuk memberikan pengaturan Anda sebagai titik awal, unduh file pengaturan lalu mereka pulihkan lewat tab Tinjauan → Pulihkan dari file.</p><div class="row"><button class="btn pri" data-act="cfgdl">Unduh file pengaturan</button><button class="btn" data-act="cfgreset">Kembalikan pengaturan bawaan</button><button class="btn" data-act="wipe">Hapus semua data di HP ini</button></div>';
+  return o;
+}
+function setCfg(path,val){
+  const now=cfg(),g=JSON.parse(JSON.stringify(get('cfg'))),p=path.split('.');
+  if(p[0]==='tema'){g.tema=g.tema||{};const arr=[...now.tema[p[1]]];arr[+p[2]]=val;g.tema[p[1]]=arr}
+  else if(p.length===2)g[p[0]]={...now[p[0]],...(g[p[0]]||{}),[p[1]]:val};
+  else g[p[0]]=val;
+  save('cfg',g);
+}
 function render(){
   header();
+  const c=cfg();document.getElementById('appTitle').textContent='Sistem Fokus'+(c.nama?' · '+c.nama:'')+(c.judul?' · '+c.judul:'');
+  document.querySelector('#tabs [data-v=menu]').hidden=!c.menu;if(view==='menu'&&!c.menu)view='hari-ini';
   for(const b of document.querySelectorAll('#tabs button')){if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
-  const f={'hari-ini':vToday,'log':vLog,'minggu':vWeek,'menu':vMenu,'tinjauan':vReview}[view]||vToday;
+  const f={'hari-ini':vToday,'log':vLog,'minggu':vWeek,'menu':vMenu,'tinjauan':vReview,'pengaturan':vSettings}[view]||vToday;
   document.getElementById('view').innerHTML=f();
 }
 const busy=()=>{const a=document.activeElement;return a&&/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'};
@@ -349,6 +416,7 @@ document.getElementById('todayBtn').onclick=()=>{cur=new Date();render()};
 const V=document.getElementById('view');
 V.addEventListener('change',e=>{
   const t=e.target,id=dayId(cur);
+  if(t.dataset.cfg!==undefined){let v=t.type==='checkbox'?t.checked:t.value;if(t.type==='number'){const lo=+t.min,hi=+t.max;v=Math.min(hi,Math.max(lo,Math.round(Number(v)||lo)))}if(t.type==='time'&&!/^\d\d:\d\d$/.test(v))return;setCfg(t.dataset.cfg,v);render();setStatus('Pengaturan tersimpan.');return}
   if(t.dataset.c){const d={...get(id)};d.c={...(d.c||{}),[t.dataset.c]:t.checked};save(id,d);render()}
   else if(t.dataset.p){const pd=cur.getDay()===0?addDays(cur,7):cur,wid=weekId(pd),w={...get(wid)};w.prep={...(w.prep||{}),[t.dataset.p]:t.checked};save(wid,w);render()}
   else if(t.dataset.surah){const f=t.form;if(t.name==='s1'){f.s2.value=t.value;f.a1.value=1;f.a2.value=Math.min(SURAH[t.value-1].a,50)}else{f.a2.value=SURAH[t.value-1].a}}
@@ -364,6 +432,9 @@ V.addEventListener('click',e=>{
   const a=b.dataset.act;
   if(a==='del'){const id=dayId(cur),d={...get(id)},arr=[...(d[b.dataset.k]||[])];arr.splice(Number(b.dataset.i),1);d[b.dataset.k]=arr;save(id,d);render()}
   if(a==='backup'){save('meta',{...get('meta'),backup:ymd(new Date())});const blob=new Blob([JSON.stringify({app:'sistem-fokus',v:2,docs},null,1)],{type:'application/json'});const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='sistem-fokus-cadangan-'+ymd(new Date())+'.json';document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(l.href);l.remove()},1000);render()}
+  if(a==='cfgdl'){const blob=new Blob([JSON.stringify({app:'sistem-fokus',v:4,docs:{cfg:get('cfg')}},null,1)],{type:'application/json'});const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='sistem-fokus-pengaturan.json';document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(l.href);l.remove()},1000)}
+  if(a==='cfgreset'&&confirm('Kembalikan semua pengaturan ke bawaan? Data harian tetap aman.')){delete docs.cfg;save('meta',{...get('meta')});render();setStatus('Pengaturan dikembalikan ke bawaan.')}
+  if(a==='wipe'&&confirm('Hapus SEMUA data di HP ini (checklist, log, tadarus, tinjauan, pengaturan)? Unduh cadangan dulu bila perlu. Tindakan ini tidak bisa dibatalkan.')){docs={};try{localStorage.removeItem('sf-docs')}catch(e){}cur=new Date();view='hari-ini';render();setStatus('Semua data di HP ini telah dihapus.')}
   if(a==='unpark'){const it=[...(get('parkir').items||[])];it.splice(Number(b.dataset.i),1);save('parkir',{items:it});render()}
 });
 V.addEventListener('submit',e=>{
@@ -390,7 +461,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-{const lb=get('meta').backup;const age=lb?Math.floor((Date.now()-Date.parse(lb))/864e5):null;setStatus('Tersimpan di HP ini, bisa dipakai tanpa internet. Versi 3.'+(age===null||age>7?' Saatnya unduh cadangan (tab Tinjauan).':''))}
+{const lb=get('meta').backup;const age=lb?Math.floor((Date.now()-Date.parse(lb))/864e5):null;setStatus('Tersimpan di HP ini, bisa dipakai tanpa internet. Versi 4.'+(age===null||age>7?' Saatnya unduh cadangan (tab Tinjauan).':''))}
 }
 </script>
 </body>
